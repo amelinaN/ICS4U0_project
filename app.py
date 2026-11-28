@@ -55,7 +55,10 @@ def format_time(time_str):
 # Teacher database table
 class Teacher(db.Model):
 
-    id = db.Column(db.Integer, primary_key=True)
+    id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
 
     name = db.Column(
         db.String(100),
@@ -529,7 +532,6 @@ def teacher_auth():
                     )
 
 
-            # Make one string containing all classes
             teacher_classes = ", ".join(
                 classes
             )
@@ -817,6 +819,54 @@ def delete_slot(slot_id):
         or url_for(
             'teacher_dashboard'
         )
+    )
+
+
+# Delete teacher account
+@app.route(
+    '/teacher/delete-account',
+    methods=['POST']
+)
+def delete_teacher_account():
+
+    if 'teacher_id' not in session:
+
+        return redirect(
+            url_for('teacher_auth')
+        )
+
+
+    teacher = Teacher.query.get_or_404(
+        session['teacher_id']
+    )
+
+
+    # Delete all time slots belonging to this teacher
+    TimeSlot.query.filter_by(
+        teacher_id=teacher.id
+    ).delete()
+
+
+    # Delete the teacher account
+    db.session.delete(
+        teacher
+    )
+
+    db.session.commit()
+
+
+    # Log the teacher out
+    session.clear()
+
+
+    flash(
+        "Teacher account deleted successfully.",
+        "success"
+    )
+
+
+    return redirect(
+        url_for('index')
     )
 
 
